@@ -92,6 +92,9 @@ jobs:
       - name: i18n 文案编译校验（全库，zh-CN + en-US）
         run: node scripts/check-i18n-message-compile.mjs
 
+      - name: UI 约定门禁（i18n 键 + 废弃弹层 API）
+        run: pnpm run check:ui-conventions
+
       - name: 单元测试（埋点 SDK）
         # 该 SDK 有真实逻辑（批量、队列、URL 截断、令牌携带）且已有单测，
         # 但包内原本没有任何 scripts，`pnpm -F @vben/tracking test` 是空转（无输出却成功）；
