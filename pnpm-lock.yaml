@@ -52,8 +52,8 @@ catalogs:
       specifier: ^2.18.0
       version: 2.18.0
     '@lucide/vue':
-      specifier: ^1.44.0
-      version: 1.44.0
+      specifier: ^1.76.0
+      version: 1.76.0
     '@manypkg/get-packages':
       specifier: ^3.1.0
       version: 3.1.0
@@ -1255,7 +1255,7 @@ importers:
         version: 5.0.3(vue@3.5.45(typescript@6.0.3))
       '@lucide/vue':
         specifier: 'catalog:'
-        version: 1.44.0(vue@3.5.45(typescript@6.0.3))
+        version: 1.76.0(vue@3.5.45(typescript@6.0.3))
       vue:
         specifier: ^3.5.45
         version: 3.5.45(typescript@6.0.3)
@@ -1492,7 +1492,7 @@ importers:
     dependencies:
       '@lucide/vue':
         specifier: 'catalog:'
-        version: 1.44.0(vue@3.5.45(typescript@6.0.3))
+        version: 1.76.0(vue@3.5.45(typescript@6.0.3))
       '@vben-core/composables':
         specifier: workspace:*
         version: link:../../composables
@@ -3840,8 +3840,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@lucide/vue@1.44.0':
-    resolution: {integrity: sha512-zPCTWyJnlhLPBqBSQ2EUQH03nmsJ/CVXb5Ht6k4Jk0Jn4+ojCqeRau86hGJt2Wv4FQmeoRHpIl1nadNGj7D6eA==}
+  '@lucide/vue@1.76.0':
+    resolution: {integrity: sha512-jipcmtcHPhYgKwXLFjRu8ZBfq1cTb1uD5j7y5s69FMBLcCO9bg/WDwvkAlum/sqqB8xUfkM4Bd/n0bW4rzCBDw==}
     peerDependencies:
       vue: ^3.5.45
 
@@ -13382,7 +13382,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@lucide/vue@1.44.0(vue@3.5.45(typescript@6.0.3))':
+  '@lucide/vue@1.76.0(vue@3.5.45(typescript@6.0.3))':
     dependencies:
       vue: 3.5.45(typescript@6.0.3)
 
