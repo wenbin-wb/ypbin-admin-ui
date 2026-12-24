@@ -18,6 +18,7 @@ import {
   markAllMessagesRead,
   markMessageRead,
 } from '#/api/system/message';
+import { consumeSseStream } from '#/api/system/sse';
 import { toPlainText } from '#/utils/text';
 
 const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
@@ -45,7 +46,8 @@ export const useMessageStore = defineStore('message', () => {
     recentMessages.value.map(toNotification),
   );
 
-  let eventSource: EventSource | null = null;
+  let sseAbortController: AbortController | null = null;
+  let sseLastEventId: string | undefined;
   let reconnectTimer: null | ReturnType<typeof setTimeout> = null;
   let retryCount = 0;
   let sseEnabled = false;
@@ -179,7 +181,7 @@ export const useMessageStore = defineStore('message', () => {
     if (
       !sseEnabled ||
       !userStore.userInfo?.userId ||
-      eventSource ||
+      sseAbortController ||
       sseInitializing
     ) {
       return;
@@ -196,38 +198,66 @@ export const useMessageStore = defineStore('message', () => {
         return;
       }
 
-      const source = new EventSource(
-        `${apiURL}/system/ypbin/sse/subscribe?ticket=${encodeURIComponent(ticket)}`,
-      );
-      eventSource = source;
-
-      source.addEventListener('open', () => {
-        retryCount = 0;
-      });
-      source.addEventListener('message-unread', refreshFromSseEvent);
-      source.addEventListener('error', () => {
-        // 已经主动关闭（退出登录/切租户/组件卸载）或已被更新的连接替换：
-        // 这是**预期内的中止**（浏览器会以 error 事件通知 EventSource 被关闭），不是故障。
-        // 此前这里无条件 `console.error` + 重连，导致每次页面切换/登出控制台都出现一条
-        // "SSE connection failed"，把真正的故障淹掉。
-        if (!sseEnabled || eventSource !== source || version !== sseVersion) {
-          source.close();
-          return;
-        }
-        console.warn('[message] SSE 连接中断，将按退避重连');
-        source.close();
-        if (eventSource === source) {
-          eventSource = null;
-        }
-        if (version === sseVersion) {
-          scheduleReconnect();
-        }
-      });
+      const controller = new AbortController();
+      sseAbortController = controller;
+      void runSse(controller, version, ticket);
     } catch (error) {
+      if (!sseEnabled || version !== sseVersion) {
+        return;
+      }
       console.error('Failed to establish SSE connection:', error);
       scheduleReconnect();
     } finally {
       sseInitializing = false;
+    }
+  }
+
+  async function runSse(
+    controller: AbortController,
+    version: number,
+    ticket: string,
+  ) {
+    try {
+      await consumeSseStream({
+        url: `${apiURL}/system/ypbin/sse/subscribe`,
+        ticket,
+        lastEventId: sseLastEventId,
+        signal: controller.signal,
+        onOpen: () => {
+          retryCount = 0;
+        },
+        onEvent: (frame) => {
+          if (frame.id !== undefined) {
+            sseLastEventId = frame.id;
+          }
+          if (frame.event === 'message-unread') {
+            refreshFromSseEvent();
+          }
+        },
+      });
+      if (
+        controller.signal.aborted ||
+        !sseEnabled ||
+        version !== sseVersion ||
+        sseAbortController !== controller
+      ) {
+        return;
+      }
+      console.warn('[message] SSE 连接中断，将按退避重连');
+      sseAbortController = null;
+      scheduleReconnect();
+    } catch (error) {
+      if (
+        controller.signal.aborted ||
+        !sseEnabled ||
+        version !== sseVersion ||
+        sseAbortController !== controller
+      ) {
+        return;
+      }
+      console.error('Failed to establish SSE connection:', error);
+      sseAbortController = null;
+      scheduleReconnect();
     }
   }
 
@@ -243,8 +273,10 @@ export const useMessageStore = defineStore('message', () => {
       clearTimeout(reconnectTimer);
       reconnectTimer = null;
     }
-    eventSource?.close();
-    eventSource = null;
+    const controller = sseAbortController;
+    sseAbortController = null;
+    controller?.abort();
+    sseLastEventId = undefined;
     retryCount = 0;
   }
 
