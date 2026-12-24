@@ -25,6 +25,7 @@
     "operationFailed": "操作失败"
   },
   "placeholder": {
+    "loading": "加载中...",
     "input": "请输入",
     "select": "请选择",
     "upload": "点击上传"

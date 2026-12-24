@@ -5,10 +5,20 @@ import { preferences } from '@vben/preferences';
 import { useAccessStore } from '@vben/stores';
 
 import { handleSessionExpired } from '#/api/request';
+
+/**
+ * 按 SSE 规范从一条 `data:` 行取值：冒号后仅剥离一个前导空格（Spring Framework 7.1 起帧为 `data: `，
+ * 旧版为 `data:`），不能把正文自身的空格一并裁掉。
+ */
+export function sseDataValue(line: string): string {
+  const value = line.slice(5);
+  return value.startsWith(' ') ? value.slice(1) : value;
+}
+
 /**
  * 流式对话（SSE）。vben 的 postSSE 只做原始分块转发、不解析 SSE 帧，
  * 这里直接用 fetch 按标准 SSE 帧格式解析：
- * - 剥离 data: 前缀，逐帧回调节点后让出一帧渲染（保持视觉流式）；
+ * - 剥离 data: 前缀（含冒号后至多一个规范空格），逐帧回调节点后让出一帧渲染（保持视觉流式）；
  * - 识别 event:error 错误帧并交给 onError（后端流式失败时推送）；
  * - 非 SSE 响应（如统一异常 JSON）解析出 message 后抛出，避免静默无输出。
  * 入参字段与后端 AiChatSendReq 全程同名（sessionId/content/roleId/modelId/knowledgeBaseId）。
@@ -79,7 +89,7 @@ export async function chat(
         .trim();
       const dataText = lines
         .filter((line) => line.startsWith('data:'))
-        .map((line) => line.slice(5))
+        .map((line) => sseDataValue(line))
         .join('\n');
       if (eventName === 'error') {
         onError?.(new Error(dataText || '对话出错，请稍后重试'));

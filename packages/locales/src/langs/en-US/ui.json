@@ -25,6 +25,7 @@
     "operationFailed": "Operation failed"
   },
   "placeholder": {
+    "loading": "Loading...",
     "input": "Please enter",
     "select": "Please select",
     "upload": "Click to upload"
